@@ -1,0 +1,1157 @@
+/* ==========================================================================
+   MWT: Modern Tank Battles 3D - Tactical CSS Interface
+   ========================================================================== */
+
+:root {
+    --bg-tactical: #0a0d14;
+    --bg-hud: rgba(6, 8, 12, 0.75);
+    --border-tactical: rgba(0, 255, 102, 0.2);
+    --neon-green: #00ff66;
+    --neon-amber: #ffb000;
+    --neon-red: #ff3333;
+    --neon-blue: #00f0ff;
+    --text-hud: #c5ccd8;
+    --font-telemetry: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Outfit', sans-serif;
+    
+    --shadow-green: 0 0 10px rgba(0, 255, 102, 0.35);
+    --shadow-amber: 0 0 10px rgba(255, 176, 0, 0.35);
+    --shadow-red: 0 0 10px rgba(255, 51, 51, 0.35);
+    --shadow-blue: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+/* Utility classes */
+.hidden { display: none !important; pointer-events: none !important; }
+.screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+
+
+body {
+    background-color: #030407;
+    color: var(--text-hud);
+    font-family: var(--font-body);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* ==========================================================================
+   Game Main Layout Container
+   ========================================================================== */
+
+#game-container {
+    position: relative;
+    width: 800px;
+    height: 600px;
+    background-color: #000;
+    border: 2px solid #1a2233;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+#canvas3d-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+/* ==========================================================================
+   Post-Processing Overlay Filters (Thermal, NVG, static)
+   ========================================================================== */
+
+.thermal-filter {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(circle, rgba(20,0,100,0.15) 0%, rgba(0,0,30,0.5) 100%);
+    mix-blend-mode: color-dodge;
+    box-shadow: inset 0 0 80px rgba(255,100,0,0.15);
+}
+
+.nightvision-filter {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+    background-color: rgba(0, 255, 102, 0.12);
+    box-shadow: inset 0 0 100px rgba(0,255,80,0.3);
+}
+
+.static-filter {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0.05;
+    background-image: repeating-radial-gradient(circle, #fff, #000 2px);
+    animation: staticNoise 0.1s infinite;
+}
+
+@keyframes staticNoise {
+    0% { transform: scale(1) translate(0, 0); }
+    100% { transform: scale(1.05) translate(-1px, 1px); }
+}
+
+/* ==========================================================================
+   Tactical HUD Layout
+   ========================================================================== */
+
+.hud-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: var(--font-telemetry);
+}
+
+/* Top Telemetry Heading & Compass */
+.hud-top-telemetry {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.compass-bar {
+    background: var(--bg-hud);
+    border: 1px solid var(--border-tactical);
+    padding: 4px 16px;
+    border-radius: 3px;
+    text-align: center;
+    width: 200px;
+    margin-left: 20px;
+}
+
+#compass-heading {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--neon-green);
+    text-shadow: var(--shadow-green);
+}
+
+.compass-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+    color: var(--text-hud);
+    margin-top: 2px;
+}
+
+.mission-telemetry {
+    display: flex;
+    gap: 20px;
+    background: var(--bg-hud);
+    border: 1px solid rgba(255, 176, 0, 0.15);
+    padding: 6px 14px;
+    border-radius: 3px;
+}
+
+.telemetry-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.telemetry-item .label {
+    font-size: 0.6rem;
+    color: var(--text-hud);
+}
+
+.telemetry-item .value {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+/* Left Panel: Tank Health & Weapon Selection */
+.hud-left-panel {
+    position: absolute;
+    left: 16px;
+    top: 90px;
+    width: 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.telemetry-box, .weapon-box, .minimap-box, .tactical-box {
+    background: var(--bg-hud);
+    border-left: 3px solid var(--neon-green);
+    border-top: 1px solid var(--border-tactical);
+    border-right: 1px solid var(--border-tactical);
+    border-bottom: 1px solid var(--border-tactical);
+    border-radius: 0 4px 4px 0;
+    padding: 10px 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+}
+
+.panel-header {
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: var(--text-hud);
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding-bottom: 4px;
+}
+
+.stat-group {
+    margin-bottom: 8px;
+}
+
+.stat-group:last-child {
+    margin-bottom: 0;
+}
+
+.stat-label {
+    font-size: 0.6rem;
+    color: var(--text-hud);
+    margin-bottom: 2px;
+}
+
+.bar-container {
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 2px;
+}
+
+.bar-container.mini {
+    height: 4px;
+    margin-bottom: 0;
+}
+
+.bar {
+    height: 100%;
+    width: 0%;
+    transition: width 0.1s ease-out;
+}
+
+.bar.health {
+    background-color: var(--neon-green);
+    box-shadow: var(--shadow-green);
+}
+
+.bar.shield {
+    background-color: var(--neon-blue);
+    box-shadow: var(--shadow-blue);
+}
+
+.bar.cooldown {
+    background-color: var(--neon-amber);
+    box-shadow: var(--shadow-amber);
+}
+
+.stat-digits {
+    font-size: 0.75rem;
+    text-align: right;
+    font-weight: 700;
+}
+
+/* Smoke cannisters charges dot list */
+.ammo-grid {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.ammo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+}
+
+.ammo-dot.active {
+    background-color: var(--neon-blue);
+    box-shadow: var(--shadow-blue);
+}
+
+/* Weapon Selection list */
+.weapon-box {
+    border-left-color: var(--neon-amber);
+}
+
+.weapon-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.weapon-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 6px 8px;
+    border-radius: 2px;
+    font-size: 0.7rem;
+}
+
+.weapon-item.active {
+    border-color: var(--neon-amber);
+    background: rgba(255, 176, 0, 0.08);
+}
+
+.weapon-item.active .wep-name {
+    color: var(--neon-amber);
+    font-weight: 700;
+}
+
+.wep-status {
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+/* Right Panel: Radar Minimap & Support Cooldowns */
+.hud-right-panel {
+    position: absolute;
+    right: 16px;
+    top: 90px;
+    width: 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.minimap-box {
+    border-left-color: var(--neon-blue);
+}
+
+.minimap-canvas-wrapper {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 240, 255, 0.03) 0%, rgba(0, 240, 255, 0.1) 100%);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    overflow: hidden;
+}
+
+#radarCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.radar-scanline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(0, 240, 255, 0.15) 0deg, transparent 90deg, transparent 360deg);
+    animation: radarSweep 3.5s linear infinite;
+}
+
+@keyframes radarSweep {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Support Cooldown Items */
+.tactical-box {
+    border-left-color: var(--neon-amber);
+}
+
+.asset-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.65rem;
+}
+
+.asset-item:last-child {
+    margin-bottom: 0;
+}
+
+.key-bind {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--text-hud);
+}
+
+.asset-info {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.asset-name {
+    font-size: 0.6rem;
+    color: var(--text-hud);
+    margin-bottom: 2px;
+}
+
+.asset-status {
+    font-weight: 700;
+    font-size: 0.65rem;
+}
+
+.asset-status.locked {
+    color: var(--neon-red);
+}
+
+/* Center Crosshair, Lock-on box & Rangefinder */
+.hud-center-targeting {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 300px;
+    height: 300px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+}
+
+.crosshair-reticle {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.reticle-dot {
+    width: 4px;
+    height: 4px;
+    background-color: var(--neon-green);
+    border-radius: 50%;
+    box-shadow: var(--shadow-green);
+}
+
+.reticle-ticks {
+    position: absolute;
+    border: 1px solid var(--neon-green);
+    opacity: 0.6;
+}
+
+.reticle-ticks.horizontal {
+    width: 32px;
+    height: 0;
+    border-width: 1px 0 0 0;
+}
+
+.reticle-ticks.vertical {
+    width: 0;
+    height: 32px;
+    border-width: 0 0 0 1px;
+}
+
+.range-finder {
+    position: absolute;
+    bottom: 80px;
+    background: var(--bg-hud);
+    border: 1px solid var(--border-tactical);
+    padding: 2px 6px;
+    border-radius: 2px;
+    display: flex;
+    gap: 5px;
+    font-size: 0.75rem;
+}
+
+.range-label {
+    color: var(--text-hud);
+    font-size: 0.6rem;
+}
+
+.range-digits {
+    color: var(--neon-green);
+    font-weight: 700;
+}
+
+/* Missile Target Lock Box */
+.target-lock-box {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: 1px dashed rgba(255, 51, 51, 0.4);
+    transition: all 0.1s ease;
+}
+
+.lock-corner {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--neon-red);
+    box-shadow: var(--shadow-red);
+}
+
+.lock-corner.tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.lock-corner.tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; }
+.lock-corner.bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; }
+.lock-corner.br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+
+#lockon-text {
+    font-size: 0.6rem;
+    color: var(--neon-red);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    animation: lockBlink 0.5s infinite alternate;
+}
+
+@keyframes lockBlink {
+    0% { opacity: 0.3; }
+    100% { opacity: 1; }
+}
+
+.lock-progress {
+    width: 50px;
+    height: 3px;
+    background: rgba(255, 51, 51, 0.2);
+    border-radius: 1px;
+    overflow: hidden;
+}
+
+#lockon-progress-bar {
+    width: 0%;
+    height: 100%;
+    background: var(--neon-red);
+}
+
+/* Blinking Alert Warning overlay */
+.hud-alert-overlay {
+    position: absolute;
+    left: 50%;
+    top: 80px;
+    transform: translateX(-50%);
+    background: rgba(255, 51, 51, 0.18);
+    border: 1px solid var(--neon-red);
+    padding: 6px 16px;
+    border-radius: 4px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    box-shadow: var(--shadow-red);
+    animation: alertPulse 0.4s infinite alternate;
+}
+
+@keyframes alertPulse {
+    0% { transform: translateX(-50%) scale(0.98); opacity: 0.8; }
+    100% { transform: translateX(-50%) scale(1.02); opacity: 1; }
+}
+
+.alert-tag {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 900;
+    background: var(--neon-red);
+    color: #fff;
+    padding: 1px 6px;
+    border-radius: 2px;
+}
+
+#alert-text {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+}
+
+/* UAV Drone Mode Aerial overlay HUD */
+.uav-overlay-hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    pointer-events: none;
+    border: 15px solid rgba(0, 240, 255, 0.08);
+}
+
+.uav-header {
+    position: absolute;
+    top: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 15px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--neon-blue);
+    text-shadow: var(--shadow-blue);
+}
+
+.blinking-rec {
+    color: var(--neon-red);
+    text-shadow: var(--shadow-red);
+    animation: lockBlink 0.8s infinite alternate;
+}
+
+.uav-crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120px;
+    height: 120px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.uav-crosshair .corner {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--neon-blue);
+}
+
+.uav-crosshair .corner.tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.uav-crosshair .corner.tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.uav-crosshair .corner.bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+.uav-crosshair .corner.br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+.center-sight {
+    font-size: 1.5rem;
+    color: var(--neon-blue);
+    font-weight: 400;
+}
+
+.uav-instructions {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    color: var(--neon-blue);
+    font-size: 0.85rem;
+    background: rgba(0,0,0,0.6);
+    padding: 6px 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    letter-spacing: 1px;
+}
+
+.key-bind.inline {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Score display overlay */
+.hud-score-display {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-hud);
+    border: 1px solid var(--border-tactical);
+    padding: 4px 16px;
+    border-radius: 3px;
+    font-size: 1rem;
+    display: flex;
+    gap: 8px;
+}
+
+.score-digits {
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   Start / Setup Interfaces Overlays
+   ========================================================================== */
+
+.screen-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(3, 4, 7, 0.82);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    backdrop-filter: blur(8px);
+}
+
+.glass-panel {
+    background: rgba(12, 16, 24, 0.85);
+    border: 1px solid rgba(0, 255, 102, 0.15);
+    border-radius: 8px;
+    box-shadow: 
+        0 15px 35px rgba(0, 0, 0, 0.7),
+        0 0 30px rgba(0, 255, 102, 0.05);
+    padding: 30px;
+    width: 92%;
+    max-width: 540px;
+    text-align: center;
+    font-family: var(--font-body);
+}
+
+.glass-panel.military-border {
+    border-left: 4px solid var(--neon-green);
+    border-right: 4px solid var(--neon-green);
+}
+
+.glass-panel.error-glow {
+    border-color: rgba(255, 51, 51, 0.3);
+    border-left-color: var(--neon-red);
+    border-right-color: var(--neon-red);
+    box-shadow: 
+        0 15px 35px rgba(0, 0, 0, 0.7),
+        0 0 30px rgba(255, 51, 51, 0.15);
+}
+
+.glass-panel.info-glow {
+    border-color: rgba(255, 176, 0, 0.3);
+    border-left-color: var(--neon-amber);
+    border-right-color: var(--neon-amber);
+    box-shadow: 
+        0 15px 35px rgba(0, 0, 0, 0.7),
+        0 0 30px rgba(255, 176, 0, 0.15);
+}
+
+.game-title {
+    font-family: var(--font-display);
+    font-size: 2.1rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+}
+
+.title-light {
+    color: #fff;
+}
+
+.title-bold {
+    color: var(--neon-green);
+    text-shadow: var(--shadow-green);
+}
+
+.screen-title {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+}
+
+.game-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-hud);
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Garage Vehicle Card Selector */
+.garage-selector {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.selector-label {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--neon-amber);
+    letter-spacing: 1.5px;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.garage-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.vehicle-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.vehicle-card:hover {
+    background: rgba(255, 176, 0, 0.04);
+    border-color: rgba(255, 176, 0, 0.3);
+}
+
+.vehicle-card.active {
+    background: rgba(255, 176, 0, 0.1);
+    border-color: var(--neon-amber);
+    box-shadow: 0 0 12px rgba(255, 176, 0, 0.15);
+}
+
+.vehicle-icon {
+    font-size: 1.6rem;
+}
+
+.vehicle-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.v-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #fff;
+}
+
+.v-desc {
+    font-size: 0.75rem;
+    color: var(--text-hud);
+}
+
+/* Action operational buttons */
+.action-btn {
+    background: linear-gradient(135deg, #1b3524, #005a26);
+    border: 1px solid var(--neon-green);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 12px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: var(--shadow-green);
+    width: 100%;
+    margin-bottom: 20px;
+    transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 20px rgba(0, 255, 102, 0.6);
+    background: linear-gradient(135deg, #244630, #007a34);
+}
+
+.action-btn.restart-btn {
+    background: linear-gradient(135deg, #3d1b1b, #6b0c0c);
+    border-color: var(--neon-red);
+    box-shadow: var(--shadow-red);
+}
+
+.action-btn.restart-btn:hover {
+    box-shadow: 0 0 20px rgba(255, 51, 51, 0.6);
+    background: linear-gradient(135deg, #522424, #8c1010);
+}
+
+.action-btn.resume {
+    background: linear-gradient(135deg, #3a2b16, #6b4b0c);
+    border-color: var(--neon-amber);
+    box-shadow: var(--shadow-amber);
+    margin-bottom: 10px;
+}
+
+.action-btn.resume:hover {
+    box-shadow: 0 0 20px rgba(255, 176, 0, 0.6);
+    background: linear-gradient(135deg, #4d3a1e, #8c6210);
+}
+
+.action-btn.quit {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: none;
+    color: var(--text-hud);
+}
+
+.action-btn.quit:hover {
+    border-color: var(--neon-red);
+    color: var(--neon-red);
+    background: rgba(255, 51, 51, 0.05);
+}
+
+/* Keyboard keys styles */
+.key {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: var(--font-telemetry);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fff;
+    margin-right: 2px;
+}
+
+/* Difficulty Layout */
+.difficulty-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+}
+
+.difficulty-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    color: var(--text-hud);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 6px 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.difficulty-btn:hover {
+    border-color: rgba(255, 176, 0, 0.3);
+    color: #fff;
+}
+
+.difficulty-btn.active {
+    background: rgba(255, 176, 0, 0.1);
+    border-color: var(--neon-amber);
+    color: var(--neon-amber);
+    box-shadow: 0 0 10px rgba(255, 176, 0, 0.15);
+}
+
+/* Statistics layout for Mission Over */
+.stats-panel {
+    background: rgba(0,0,0,0.4);
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    text-align: left;
+    font-family: var(--font-telemetry);
+}
+
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+}
+
+.stat-row:last-child {
+    margin-bottom: 0;
+}
+
+.stat-row.highlight {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 8px;
+    margin-top: 8px;
+    font-weight: 700;
+}
+
+.stat-value {
+    font-weight: 700;
+}
+
+/* Settings lists */
+.settings-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.setting-row label {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    color: var(--text-hud);
+    letter-spacing: 1px;
+}
+
+.toggle-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    color: var(--text-hud);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    width: 80px;
+    padding: 5px 0;
+    cursor: pointer;
+}
+
+.toggle-btn.active {
+    background: rgba(0, 255, 102, 0.1);
+    border-color: var(--neon-green);
+    color: var(--neon-green);
+    box-shadow: 0 0 10px rgba(0, 255, 102, 0.15);
+}
+
+/* Operations Manual guides details */
+.controls-guide {
+    text-align: left;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 16px;
+}
+
+.controls-guide h3 {
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    font-weight: 900;
+    color: var(--neon-amber);
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.control-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.control-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    border-bottom: 1px dotted rgba(255,255,255,0.03);
+    padding-bottom: 4px;
+}
+
+.control-item .desc {
+    color: var(--text-hud);
+}
+
+/* Cinematic Letterbox */
+#cinematic-letterbox {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1500;
+}
+.letterbox-bar {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 12vh;
+    background-color: #000;
+    transition: transform 0.5s cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+.letterbox-bar.top {
+    top: 0;
+}
+.letterbox-bar.bottom {
+    bottom: 0;
+}
+
+/* Sniper Scope Overlay */
+#sniper-scope {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.scope-overlay-circle {
+    position: absolute;
+    width: 65vh;
+    height: 65vh;
+    border-radius: 50%;
+    box-shadow: 0 0 0 100vw rgba(0, 0, 0, 0.78);
+    border: 3px solid #00f0ff;
+    box-shadow: 0 0 30px rgba(0, 240, 255, 0.4), 0 0 0 100vw rgba(0, 0, 0, 0.78);
+}
+.scope-crosshair {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+.scope-crosshair::before, .scope-crosshair::after {
+    content: '';
+    position: absolute;
+    background-color: #00f0ff;
+    opacity: 0.65;
+}
+/* Horizontal line */
+.scope-crosshair::before {
+    top: 50%;
+    left: calc(50% - 25vh);
+    width: 50vh;
+    height: 1px;
+}
+/* Vertical line */
+.scope-crosshair::after {
+    left: 50%;
+    top: calc(50% - 25vh);
+    height: 50vh;
+    width: 1px;
+}
+.scope-telemetry {
+    position: absolute;
+    bottom: 25vh;
+    font-family: var(--font-telemetry);
+    font-size: 1.15rem;
+    color: #00f0ff;
+    font-weight: bold;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+    background: rgba(0,0,0,0.5);
+    padding: 3px 12px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,240,255,0.2);
+}
+

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tank Battles 3D</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+      body {
+        background-image: url('https://cdn1.epicgames.com/spt-assets/75651439fe1947b88753f4c7571f7e6c/war-tanks-1n9oq.jpg?resize=1&w=1920&h=1080&quality=medium');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: -1;
+        pointer-events: none;
+      }
+      #menu-screen {
+        background: linear-gradient(135deg, rgba(10, 13, 20, 0.9) 0%, rgba(20, 25, 35, 0.9) 100%);
+        border: 2px solid rgba(0, 255, 102, 0.4);
+        border-radius: 10px;
+        box-shadow: 0 0 30px rgba(0, 255, 102, 0.2), inset 0 0 20px rgba(0, 255, 102, 0.05);
+      }
+      .vehicle-card img {
+        width: 100%;
+        height: auto;
+        object-fit: cover;
+        border-radius: 5px;
+        border: 2px solid rgba(0, 255, 102, 0.3);
+        transition: all 0.3s ease;
+      }
+      .vehicle-card:hover img {
+        border-color: #00ff66;
+        box-shadow: 0 0 15px rgba(0, 255, 102, 0.5);
+        transform: scale(1.05);
+      }
+      .vehicle-card.selected img {
+        border-color: #ff3333;
+        box-shadow: 0 0 20px rgba(255, 51, 51, 0.6);
+      }
+      .weapon-panel {
+        background: rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(0, 255, 102, 0.3);
+        border-radius: 5px;
+        padding: 8px;
+        display: flex;
+        gap: 5px;
+        justify-content: center;
+        margin-top: 10px;
+      }
+      .weapon-item {
+        flex: 1;
+        padding: 8px;
+        background: rgba(0, 0, 0, 0.7);
+        border: 1px solid rgba(0, 255, 102, 0.2);
+        border-radius: 3px;
+        text-align: center;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .weapon-item.active {
+        background: rgba(0, 255, 102, 0.2);
+        border-color: #00ff66;
+        box-shadow: 0 0 10px rgba(0, 255, 102, 0.3);
+      }
+      #canvas3d-container {
+        pointer-events: auto;
+        z-index: 1;
+      }
+      #canvas3d-container canvas {
+        pointer-events: auto;
+      }
+      body.game-active {
+        background-image: none !important;
+        background-color: #030407 !important;
+      }
+      body.game-active::before {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="canvas3d-container"></div>
+    <div id="menu-screen" class="screen">
+      <div class="menu-box">
+        <h1>⚔️ TANK BATTLES 3D ⚔️</h1>
+        <div class="vehicle-selector">
+          <h2>SELECT YOUR TANK</h2>
+          <div class="vehicle-cards">
+            <div class="vehicle-card" data-vehicle="t90">
+              <img src="https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?w=200&h=150&fit=crop" alt="T-90">
+              <span>🇷🇺 T-90</span>
+              <small>Armor: ⭐⭐⭐ Speed: ⭐⭐</small>
+            </div>
+            <div class="vehicle-card" data-vehicle="m1a2">
+              <img src="https://images.unsplash.com/photo-1612538498466-9ce657fae037?w=200&h=150&fit=crop" alt="M1A2">
+              <span>🇺🇸 M1A2</span>
+              <small>Armor: ⭐⭐⭐ Speed: ⭐⭐⭐</small>
+            </div>
+            <div class="vehicle-card" data-vehicle="leopard">
+              <img src="https://images.unsplash.com/photo-1579973160563-430f63602d4b?w=200&h=150&fit=crop" alt="Leopard">
+              <span>🇩🇪 Leopard</span>
+              <small>Armor: ⭐⭐ Speed: ⭐⭐⭐⭐</small>
+            </div>
+          </div>
+        </div>
+        <div class="difficulty-selector">
+          <h2>DIFFICULTY</h2>
+          <div class="difficulty-buttons">
+            <button class="difficulty-btn" data-difficulty="easy">EASY</button>
+            <button class="difficulty-btn" data-difficulty="normal">NORMAL</button>
+            <button class="difficulty-btn" data-difficulty="hard">HARD</button>
+          </div>
+        </div>
+        <button id="start-btn" style="margin-top: 15px; font-size: 16px; padding: 12px;">▶ START GAME</button>
+        <button id="sound-toggle" style="margin-top: 10px;">🔊 Sound: ON</button>
+      </div>
+    </div>
+
+    <div id="hud" class="hud hidden">
+      <div id="atgm-select-overlay" class="hidden" style="position: absolute; top: 15%; left: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 500; pointer-events: none;">
+        <h1 style="color: #ff3333; font-family: 'Orbitron', sans-serif; font-size: 2rem; text-shadow: 0 0 15px rgba(255, 51, 51, 0.6); margin-bottom: 5px; margin-top: 0;">🚀 RAKETANI KIMGA OTASIZ?</h1>
+        <p style="color: #ffb000; font-family: 'Share Tech Mono', monospace; font-size: 1rem; text-shadow: 0 0 8px rgba(255, 176, 0, 0.4); margin: 0;">DUSHMAN TANKINI TANGSHAB, SHUNCHAKI BOSING (LEFT-CLICK)</p>
+      </div>
+
+      <div style="position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 10px; width: 200px;">
+        <div id="health-container" class="hud-bar">
+          <span style="font-weight: bold;">❤️ HEALTH</span>
+          <div id="health-bar" class="bar-fill"></div>
+          <span id="health-text">100%</span>
+        </div>
+        <div id="shield-container" class="hud-bar">
+          <span style="font-weight: bold;">🛡️ SHIELD</span>
+          <div id="shield-bar" class="bar-fill"></div>
+          <span id="shield-text">100%</span>
+        </div>
+      </div>
+
+      <div style="position: absolute; top: 10px; right: 10px; text-align: right;">
+        <div id="hud-score" style="font-size: 18px; font-weight: bold;">SCORE: 0</div>
+        <div id="hud-wave" style="font-size: 16px; margin-top: 5px;">WAVE: 1</div>
+      </div>
+
+      <div style="position: absolute; bottom: 10px; left: 10px;">
+        <canvas id="radarCanvas" width="150" height="150" style="border: 2px solid rgba(0, 255, 102, 0.5); border-radius: 50%;"></canvas>
+      </div>
+
+      <div style="position: absolute; bottom: 10px; right: 10px; width: 250px;">
+        <div id="range-value" style="font-size: 14px; margin-bottom: 5px;">RANGE: 0m</div>
+        <div id="compass-heading" style="font-size: 14px; margin-bottom: 10px;">000° N</div>
+        
+        <div class="weapon-panel">
+          <div id="wep-shells" class="weapon-item active">🔫 SHELLS</div>
+          <div id="wep-missiles" class="weapon-item">🚀 MISSILES</div>
+          <div id="wep-mg" class="weapon-item">💥 MG</div>
+        </div>
+        
+        <div id="lockon-box" class="hidden" style="margin-top: 10px; padding: 10px; background: rgba(255, 51, 51, 0.1); border: 2px solid #ff3333; border-radius: 5px;">
+          <div id="lockon-text" style="text-align: center; font-weight: bold;">LOCK</div>
+          <div id="lockon-progress-bar" style="width: 0%; height: 4px; background: #ff3333; margin-top: 5px;"></div>
+        </div>
+        
+        <div id="atgm-ammo-status" class="wep-status" style="text-align: center; margin-top: 10px; padding: 5px; background: rgba(0, 0, 0, 0.5); border-radius: 3px;">STANDBY</div>
+      </div>
+
+      <div id="alert-banner" class="hidden" style="position: fixed; top: 20px; right: 20px; background: rgba(255, 51, 51, 0.9); padding: 15px 25px; border-radius: 5px; border: 2px solid #ff3333; font-size: 14px; font-weight: bold; z-index: 500; pointer-events: auto; cursor: pointer;">
+        <span id="alert-text" style="color: #fff;">⚠️ HOSTILE PROJECTILE DETECTED</span>
+      </div>
+
+      <div id="uav-hud" class="asset-panel hidden" style="position: absolute; top: 250px; right: 10px;">
+        <div id="drone-status-text">READY</div>
+        <div id="drone-cooldown-bar"></div>
+      </div>
+
+      <div id="smoke-charges" style="position: absolute; bottom: 150px; right: 10px;"></div>
+      <div id="thermal-overlay" class="hidden"></div>
+      <div id="nightvision-overlay" class="hidden"></div>
+    </div>
+
+    <div id="pause-screen" class="screen hidden">
+      <div class="menu-box">
+        <h1>⏸️ PAUSED ⏸️</h1>
+        <button id="resume-btn" style="margin-top: 20px; width: 100%; padding: 12px;">RESUME GAME</button>
+        <button id="pause-quit-btn" style="margin-top: 10px; width: 100%; padding: 12px;">QUIT TO MENU</button>
+      </div>
+    </div>
+
+    <div id="game-over-screen" class="screen hidden">
+      <div class="menu-box">
+        <h1>💀 GAME OVER 💀</h1>
+        <div class="stats" style="margin: 20px 0; padding: 15px; background: rgba(0, 0, 0, 0.5); border-radius: 5px;">
+          <p>FINAL SCORE: <span id="final-score" style="color: #ffb000;">0</span></p>
+          <p>WAVE REACHED: <span id="final-wave" style="color: #00ff66;">1</span></p>
+          <p>KILLS: <span id="final-kills" style="color: #00f0ff;">0</span></p>
+          <p>BEST SCORE: <span id="best-score-display" style="color: #ff3333;">0</span></p>
+        </div>
+        <button id="restart-btn" style="width: 100%; padding: 12px; margin-top: 10px;">RESTART GAME</button>
+        <button id="quit-btn" style="width: 100%; padding: 12px; margin-top: 10px;">QUIT TO MENU</button>
+      </div>
+    </div>
+
+    <div id="cinematic-letterbox" class="hidden">
+      <div class="letterbox-bar top"></div>
+      <div class="letterbox-bar bottom"></div>
+    </div>
+    <div id="sniper-scope" class="hidden">
+      <div class="scope-crosshair"></div>
+      <div class="scope-overlay-circle"></div>
+      <div class="scope-telemetry">ZOOM: 3.5X | RANGE: <span id="scope-range">0m</span></div>
+    </div>
+
+    <script src="/game.js"></script>
+  </body>
+</html>
